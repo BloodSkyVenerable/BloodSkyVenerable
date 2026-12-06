@@ -1,0 +1,46 @@
+name: Update profile
+
+on:
+  schedule:
+    - cron: '17 2 * * *'   # daily
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/update-profile.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-profile
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate quest map from real contributions
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/generate-contributions.ps1 -Login '${{ github.repository_owner }}' -OutFile assets/contributions.svg
+
+      - name: Sync Quest Log from learning-hub
+        shell: pwsh
+        run: ./scripts/sync-hub.ps1 -Owner '${{ github.repository_owner }}' -HubRepo 'learning-hub' -ReadmePath README.md
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "chore: update contribution map and quest log [skip ci]"
+            git push
+          fi
