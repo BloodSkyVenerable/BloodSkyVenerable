@@ -25,7 +25,7 @@ $web = "https://github.com/$Owner/$HubRepo"
 
 $banner = "<p align=`"center`"><a href=`"$web`"><img src=`"$raw/assets/banner.svg`" alt=`"Quest Log`" width=`"100%`"></a></p>"
 
-$marker = '## Active quests'
+$marker = '### active'
 $idx = $hubText.IndexOf($marker)
 if ($idx -ge 0) {
     $body = $hubText.Substring($idx).Trim()

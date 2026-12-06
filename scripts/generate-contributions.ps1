@@ -1,5 +1,5 @@
 <#
-.SYNOPSIS  Generates the animated "Quest map" contribution SVG from real GitHub contribution data.
+.SYNOPSIS  Generates the animated "Activity" contribution SVG (16-bit handheld HUD) from real GitHub contribution data.
 .EXAMPLE   pwsh ./scripts/generate-contributions.ps1 -Login BloodSkyVenerable -OutFile assets/contributions.svg
            (needs env GITHUB_TOKEN; in GitHub Actions use secrets.GITHUB_TOKEN)
 .EXAMPLE   ./scripts/generate-contributions.ps1 -DataFile sample.json -OutFile out.svg   (offline test)
@@ -11,16 +11,77 @@ param(
     [string]$DataFile = ''
 )
 $ErrorActionPreference = 'Stop'
-$XP_PER_CONTRIBUTION = 10
 
 function Get-DateStr($v) {
     if ($v -is [datetime]) { return $v.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
     return [string]$v
 }
 
+$glyphs = @{
+    'A' = @('.###.','#...#','#...#','#####','#...#','#...#','#...#')
+    'C' = @('.####','#....','#....','#....','#....','#....','.####')
+    'I' = @('.###.','..#..','..#..','..#..','..#..','..#..','.###.')
+    'T' = @('#####','..#..','..#..','..#..','..#..','..#..','..#..')
+    'V' = @('#...#','#...#','#...#','#...#','.#.#.','.#.#.','..#..')
+    'Y' = @('#...#','#...#','.#.#.','..#..','..#..','..#..','..#..')
+    ' ' = @('.....','.....','.....','.....','.....','.....','.....')
+}
+
+function Draw-PixelText($text, $x, $y, $px, $fill, $shadow) {
+    $up = ([string]$text).ToUpper()
+    $sbMain = New-Object System.Text.StringBuilder
+    $sbShad = New-Object System.Text.StringBuilder
+    $shOff = [Math]::Max(1, [int][Math]::Floor($px / 2))
+    $cx = $x
+    foreach ($ch in $up.ToCharArray()) {
+        $key = [string]$ch
+        if (-not $glyphs.ContainsKey($key)) { $key = ' ' }
+        $rows = $glyphs[$key]
+        for ($r = 0; $r -lt 7; $r++) {
+            $line = $rows[$r]
+            $c = 0
+            while ($c -lt 5) {
+                if ($line[$c] -eq '#') {
+                    $run = 1
+                    while (($c + $run) -lt 5 -and $line[$c + $run] -eq '#') { $run++ }
+                    $rx = $cx + $c * $px
+                    $ry = $y + $r * $px
+                    $rw = $run * $px
+                    if ($shadow) {
+                        [void]$sbShad.Append("<rect x=`"$($rx + $shOff)`" y=`"$($ry + $shOff)`" width=`"$rw`" height=`"$px`"/>")
+                    }
+                    [void]$sbMain.Append("<rect x=`"$rx`" y=`"$ry`" width=`"$rw`" height=`"$px`"/>")
+                    $c += $run
+                } else {
+                    $c++
+                }
+            }
+        }
+        $cx += 6 * $px
+    }
+    $out = ''
+    if ($shadow) { $out += "<g fill=`"$shadow`">$($sbShad.ToString())</g>" }
+    $out += "<g fill=`"$fill`">$($sbMain.ToString())</g>"
+    return $out
+}
+
+function Draw-PixelFrame($w, $h) {
+    $s = "<rect x=`"4`" y=`"0`" width=`"$($w - 8)`" height=`"$h`" fill=`"#0a0d0c`"/>"
+    $s += "<rect x=`"0`" y=`"4`" width=`"$w`" height=`"$($h - 8)`" fill=`"#0a0d0c`"/>"
+    $s += "<rect x=`"2`" y=`"2`" width=`"$($w - 4)`" height=`"$($h - 4)`" fill=`"#0a0d0c`"/>"
+    $s += "<rect x=`"4`" y=`"2`" width=`"$($w - 8)`" height=`"$($h - 4)`" fill=`"#3b4844`"/>"
+    $s += "<rect x=`"2`" y=`"4`" width=`"$($w - 4)`" height=`"$($h - 8)`" fill=`"#3b4844`"/>"
+    $s += "<rect x=`"4`" y=`"4`" width=`"$($w - 8)`" height=`"$($h - 8)`" fill=`"#0a0d0c`"/>"
+    $s += "<rect x=`"5`" y=`"5`" width=`"$($w - 10)`" height=`"$($h - 10)`" fill=`"#141918`"/>"
+    $s += "<rect x=`"5`" y=`"5`" width=`"$($w - 10)`" height=`"1`" fill=`"#52625d`"/>"
+    $s += "<rect x=`"5`" y=`"5`" width=`"1`" height=`"$($h - 10)`" fill=`"#52625d`"/>"
+    return $s
+}
+
 # ---------- get data ----------
 if ($DataFile) {
-    $json = Get-Content $DataFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $dataFull = if ([IO.Path]::IsPathRooted($DataFile)) { $DataFile } else { Join-Path $PWD.Path $DataFile }
+    $json = Get-Content $dataFull -Raw -Encoding UTF8 | ConvertFrom-Json
 } else {
     if (-not $env:GITHUB_TOKEN) { throw 'GITHUB_TOKEN is not set.' }
     $query = 'query($login:String!){ user(login:$login){ contributionsCollection{ contributionCalendar{ totalContributions weeks{ contributionDays{ date contributionCount weekday } } } } } }'
@@ -45,31 +106,32 @@ foreach ($w in $weeks) {
 }
 $days = @($days | Sort-Object { $_.date })
 $max = 0
-foreach ($d in $days) { if ([int]$d.contributionCount -gt $max) { $max = [int]$d.contributionCount } }
+foreach ($d in $days) { if ($d.contributionCount -gt $max) { $max = $d.contributionCount } }
 $best = 0; $run = 0
-foreach ($d in $days) { if ([int]$d.contributionCount -gt 0) { $run++; if ($run -gt $best) { $best = $run } } else { $run = 0 } }
+foreach ($d in $days) { if ($d.contributionCount -gt 0) { $run++; if ($run -gt $best) { $best = $run } } else { $run = 0 } }
 $current = 0
 for ($i = $days.Count - 1; $i -ge 0; $i--) {
-    if ([int]$days[$i].contributionCount -gt 0) { $current++ }
+    if ($days[$i].contributionCount -gt 0) { $current++ }
     elseif ($i -eq $days.Count - 1) { continue }   # today may still be empty
     else { break }
 }
-$xp = $total * $XP_PER_CONTRIBUTION
 
 # ---------- drawing ----------
-$mono = "'Courier New', Consolas, Menlo, monospace"
-$W = 900; $H = 262; $gx = 60; $gy = 90; $step = 15
-$ramp = @('#0f766e', '#14b8a6', '#2dd4bf', '#99f6e4')
+$mono = "ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace"
+$W = 900; $H = 214; $gx = 56; $gy = 68; $step = 15
+$gw = $weeks.Count * $step - 3
+$gh = 7 * $step - 3
+$ramp = @('#1e3a28', '#2d613e', '#459457', '#73d977')
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.Append("<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"$W`" height=`"$H`" viewBox=`"0 0 $W $H`" font-family=`"$mono`" shape-rendering=`"crispEdges`">")
-[void]$sb.Append("<rect width=`"$W`" height=`"$H`" fill=`"#ffd23f`"/><rect x=`"4`" y=`"4`" width=`"$($W - 8)`" height=`"$($H - 8)`" fill=`"#1b1035`"/>")
-foreach ($st in @(@(120, 20, 3), @(330, 14, 2), @(560, 22, 3), @(700, 16, 2), @(840, 30, 3), @(250, 240, 2), @(610, 244, 2), @(790, 236, 3))) {
-    [void]$sb.Append("<rect x=`"$($st[0])`" y=`"$($st[1])`" width=`"$($st[2])`" height=`"$($st[2])`" fill=`"#ffffff`" opacity=`"0.4`"/>")
-}
-[void]$sb.Append("<text x=`"30`" y=`"42`" font-size=`"20`" font-weight=`"bold`" fill=`"#ff3d7f`" transform=`"translate(2 2)`">CONTRIBUTION MAP</text>")
-[void]$sb.Append("<text x=`"30`" y=`"42`" font-size=`"20`" font-weight=`"bold`" fill=`"#ffd23f`">CONTRIBUTION MAP</text>")
-[void]$sb.Append("<text x=`"870`" y=`"42`" text-anchor=`"end`" font-size=`"13`" fill=`"#a78bfa`">$total CONTRIBUTIONS IN THE LAST YEAR</text>")
-[void]$sb.Append("<text x=`"30`" y=`"64`" font-size=`"13`"><tspan fill=`"#2dd4bf`" font-weight=`"bold`">$xp XP</tspan><tspan fill=`"#a78bfa`">   |   STREAK </tspan><tspan fill=`"#ffd23f`" font-weight=`"bold`">$current</tspan><tspan fill=`"#a78bfa`">   |   BEST </tspan><tspan fill=`"#ff3d7f`" font-weight=`"bold`">$best</tspan></text>")
+[void]$sb.Append("<defs>")
+[void]$sb.Append("<clipPath id=`"grid-clip`"><rect x=`"$($gx - 2)`" y=`"$($gy - 2)`" width=`"$($gw + 4)`" height=`"$($gh + 4)`"/></clipPath>")
+[void]$sb.Append("<linearGradient id=`"sweep`" x1=`"0`" y1=`"0`" x2=`"1`" y2=`"0`"><stop offset=`"0`" stop-color=`"#6abf69`" stop-opacity=`"0`"/><stop offset=`"0.5`" stop-color=`"#6abf69`" stop-opacity=`"0.20`"/><stop offset=`"1`" stop-color=`"#6abf69`" stop-opacity=`"0`"/></linearGradient>")
+[void]$sb.Append("</defs>")
+[void]$sb.Append((Draw-PixelFrame $W $H))
+
+[void]$sb.Append((Draw-PixelText 'ACTIVITY' 24 18 3 '#e2dfd4' '#0a0d0c'))
+[void]$sb.Append("<text x=`"876`" y=`"34`" text-anchor=`"end`" font-size=`"11.5`"><tspan fill=`"#e2dfd4`" font-weight=`"700`">$total</tspan><tspan fill=`"#7f8c84`"> commits</tspan><tspan fill=`"#52625d`">  /  </tspan><tspan fill=`"#7f8c84`">streak </tspan><tspan fill=`"#6abf69`" font-weight=`"700`">${current}d</tspan><tspan fill=`"#52625d`">  /  </tspan><tspan fill=`"#7f8c84`">best </tspan><tspan fill=`"#d9a659`" font-weight=`"700`">${best}d</tspan></text>")
 
 # month labels
 $prevMonth = -1
@@ -78,16 +140,17 @@ for ($i = 0; $i -lt $weeks.Count; $i++) {
     if (-not $first) { continue }
     $dt = [datetime]::Parse((Get-DateStr $first.date), [Globalization.CultureInfo]::InvariantCulture)
     if ($dt.Month -ne $prevMonth -and ($i -lt $weeks.Count - 2)) {
-        [void]$sb.Append("<text x=`"$($gx + $i * $step)`" y=`"$($gy - 8)`" font-size=`"10`" fill=`"#a78bfa`">$($dt.ToString('MMM', [Globalization.CultureInfo]::InvariantCulture).ToUpper())</text>")
+        [void]$sb.Append("<text x=`"$($gx + $i * $step)`" y=`"$($gy - 8)`" font-size=`"10`" fill=`"#7f8c84`">$($dt.ToString('MMM', [Globalization.CultureInfo]::InvariantCulture).ToLower())</text>")
         $prevMonth = $dt.Month
     }
 }
-foreach ($dl in @(@(1, 'MON'), @(3, 'WED'), @(5, 'FRI'))) {
-    [void]$sb.Append("<text x=`"30`" y=`"$($gy + $dl[0] * $step + 10)`" font-size=`"9`" fill=`"#a78bfa`">$($dl[1])</text>")
+foreach ($dl in @(@(1, 'mon'), @(3, 'wed'), @(5, 'fri'))) {
+    [void]$sb.Append("<text x=`"24`" y=`"$($gy + $dl[0] * $step + 10)`" font-size=`"9.5`" fill=`"#7f8c84`">$($dl[1])</text>")
 }
 
 # cells
-$activeCells = @()
+$inv = [Globalization.CultureInfo]::InvariantCulture
+$pings = @()
 for ($i = 0; $i -lt $weeks.Count; $i++) {
     foreach ($d in @($weeks[$i].contributionDays)) {
         $cnt = [int]$d.contributionCount
@@ -97,37 +160,42 @@ for ($i = 0; $i -lt $weeks.Count; $i++) {
             $ratio = $cnt / $max
             $lvl = 0; if ($ratio -gt 0.75) { $lvl = 3 } elseif ($ratio -gt 0.5) { $lvl = 2 } elseif ($ratio -gt 0.25) { $lvl = 1 }
             $col = $ramp[$lvl]
-            $begin = [Math]::Round(($i % 8) * 0.17, 2)
-            [void]$sb.Append("<rect x=`"$x`" y=`"$y`" width=`"12`" height=`"12`" fill=`"$col`"><animate attributeName=`"fill`" values=`"$col;#ffffff;$col`" dur=`"1.4s`" begin=`"${begin}s`" repeatCount=`"indefinite`"/><title>$($dStr): $cnt contributions</title></rect>")
-            $activeCells += [pscustomobject]@{ x = $x; y = $y; date = $dStr; cnt = $cnt }
+            $cx = $x + 6
+            $hit = ([Math]::Round([Math]::Max(0, ($cx + 33) / 920.0 * 6.0), 2)).ToString('0.##', $inv)
+            $glintBegin = ([Math]::Round((($i + [int]$d.weekday) % 6) * 0.4, 2)).ToString('0.##', $inv)
+            [void]$sb.Append("<rect x=`"$x`" y=`"$y`" width=`"12`" height=`"12`" fill=`"$col`"><animate attributeName=`"fill`" values=`"$col;#b9f6b4;$col;$col`" keyTimes=`"0;0.04;0.24;1`" dur=`"6s`" begin=`"${hit}s`" repeatCount=`"indefinite`"/><title>$($dStr): $cnt commits</title></rect>")
+            [void]$sb.Append("<rect x=`"$($x + 2)`" y=`"$($y + 2)`" width=`"2`" height=`"2`" fill=`"#d9f9d7`"><animate attributeName=`"opacity`" values=`"0.25;0.9;0.25`" dur=`"2.6s`" begin=`"${glintBegin}s`" repeatCount=`"indefinite`"/></rect>")
+            $pings += [pscustomobject]@{ x = $x; y = $y; hit = $hit }
         } else {
-            $delay = [Math]::Round($i * 0.05 + [int]$d.weekday * 0.04, 2)
-            [void]$sb.Append("<rect x=`"$x`" y=`"$y`" width=`"12`" height=`"12`" fill=`"#3b2a66`"><animate attributeName=`"fill`" values=`"#3b2a66;#7c5ce0;#3b2a66`" dur=`"3.2s`" begin=`"${delay}s`" repeatCount=`"indefinite`"/></rect>")
+            [void]$sb.Append("<rect x=`"$x`" y=`"$y`" width=`"12`" height=`"12`" fill=`"#1c2321`"/>")
         }
     }
 }
 
-# floating +XP for the latest active days (max 4)
-$latest = @($activeCells | Sort-Object date -Descending | Select-Object -First 4)
-$k = 0
-foreach ($a in $latest) {
-    $tx = [Math]::Max(34, [Math]::Min(866, $a.x + 6)); $ty = $a.y
-    $b = [Math]::Round($k * 0.75, 2)
-    [void]$sb.Append("<text x=`"$tx`" y=`"$ty`" text-anchor=`"middle`" font-size=`"11`" font-weight=`"bold`" fill=`"#ffd23f`" opacity=`"0`">+$($a.cnt * $XP_PER_CONTRIBUTION) XP<animate attributeName=`"y`" values=`"$ty;$($ty - 26)`" dur=`"3s`" begin=`"${b}s`" repeatCount=`"indefinite`"/><animate attributeName=`"opacity`" values=`"0;1;1;0`" keyTimes=`"0;0.15;0.7;1`" dur=`"3s`" begin=`"${b}s`" repeatCount=`"indefinite`"/></text>")
-    $k++
+# subtle radar sweep clipped to grid
+[void]$sb.Append("<g clip-path=`"url(#grid-clip)`"><rect x=`"-60`" y=`"$gy`" width=`"54`" height=`"$gh`" fill=`"url(#sweep)`"><animate attributeName=`"x`" from=`"-60`" to=`"860`" dur=`"6s`" repeatCount=`"indefinite`"/></rect></g>")
+
+# pixel ping rings on contributed days, synced with radar sweep
+if ($pings.Count -gt 0) {
+    [void]$sb.Append("<g clip-path=`"url(#grid-clip)`">")
+    foreach ($p in $pings) {
+        $px = $p.x; $py = $p.y; $ph = $p.hit
+        [void]$sb.Append("<rect x=`"$px`" y=`"$py`" width=`"12`" height=`"12`" fill=`"none`" stroke=`"#8ce88a`" stroke-width=`"1`" opacity=`"0`"><animate attributeName=`"x`" values=`"$px;$($px - 6);$($px - 6)`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"y`" values=`"$py;$($py - 6);$($py - 6)`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"width`" values=`"12;24;24`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"height`" values=`"12;24;24`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"opacity`" values=`"0.9;0;0`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/></rect>")
+    }
+    [void]$sb.Append("</g>")
 }
 
 # legend + footer
-$ly = $gy + 7 * $step + 22
-[void]$sb.Append("<text x=`"30`" y=`"$($ly + 10)`" font-size=`"10`" fill=`"#a78bfa`">$XP_PER_CONTRIBUTION XP PER CONTRIBUTION  |  UPDATED $((Get-Date).ToString('yyyy-MM-dd'))</text>")
-[void]$sb.Append("<text x=`"690`" y=`"$($ly + 10)`" font-size=`"10`" fill=`"#a78bfa`">LESS</text>")
-$lx = 722
-foreach ($c in (@('#3b2a66') + $ramp)) { [void]$sb.Append("<rect x=`"$lx`" y=`"$ly`" width=`"12`" height=`"12`" fill=`"$c`"/>"); $lx += 15 }
-[void]$sb.Append("<text x=`"$($lx + 4)`" y=`"$($ly + 10)`" font-size=`"10`" fill=`"#a78bfa`">MORE</text>")
+$ly = $gy + 7 * $step + 16
+[void]$sb.Append("<text x=`"24`" y=`"$($ly + 10)`" font-size=`"10`" fill=`"#52625d`">updated $((Get-Date).ToString('yyyy-MM-dd'))</text>")
+[void]$sb.Append("<text x=`"738`" y=`"$($ly + 10)`" font-size=`"10`" fill=`"#7f8c84`">less</text>")
+$lx = 768
+foreach ($c in (@('#1c2321') + $ramp)) { [void]$sb.Append("<rect x=`"$lx`" y=`"$ly`" width=`"12`" height=`"12`" fill=`"$c`"/>"); $lx += 15 }
+[void]$sb.Append("<text x=`"$($lx + 4)`" y=`"$($ly + 10)`" font-size=`"10`" fill=`"#7f8c84`">more</text>")
 [void]$sb.Append("</svg>")
 
 $outFull = if ([IO.Path]::IsPathRooted($OutFile)) { $OutFile } else { Join-Path $PWD.Path $OutFile }
 $dir = Split-Path $outFull -Parent
 if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
 [IO.File]::WriteAllText($outFull, $sb.ToString(), (New-Object Text.UTF8Encoding $false))
-Write-Host "Wrote $OutFile (total $total, streak $current, best $best, xp $xp)."
+Write-Host "Wrote $OutFile (total $total, streak $current, best $best)."
