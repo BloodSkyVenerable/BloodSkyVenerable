@@ -2,7 +2,7 @@
 <p align="center"><a href="https://github.com/BloodSkyVenerable/learning-hub"><img src="https://raw.githubusercontent.com/BloodSkyVenerable/learning-hub/main/assets/banner.svg" alt="Quest Log" width="100%"></a></p>
 <!-- HUB:BANNER:END -->
 
-cs / python backend / roblox. tracking courses and projects in [learning-hub](https://github.com/BloodSkyVenerable/learning-hub).
+cs / python backend / unity. tracking courses and projects in [learning-hub](https://github.com/BloodSkyVenerable/learning-hub).
 
 <p align="center"><a href="https://github.com/BloodSkyVenerable?tab=overview"><img src="assets/contributions.svg" alt="Activity" width="100%"></a></p>
 
@@ -26,7 +26,7 @@ cs / python backend / roblox. tracking courses and projects in [learning-hub](ht
 <p>
 <a href="https://github.com/BloodSkyVenerable/learning-hub/tree/main/tracks/backend/"><img src="https://raw.githubusercontent.com/BloodSkyVenerable/learning-hub/main/assets/track-backend.svg" alt="Python Backend" width="49%"></a>
 <a href="https://github.com/BloodSkyVenerable/learning-hub/tree/main/tracks/cs/"><img src="https://raw.githubusercontent.com/BloodSkyVenerable/learning-hub/main/assets/track-cs.svg" alt="Computer Science" width="49%"></a>
-<a href="https://github.com/BloodSkyVenerable/learning-hub/tree/main/tracks/roblox/"><img src="https://raw.githubusercontent.com/BloodSkyVenerable/learning-hub/main/assets/track-roblox.svg" alt="Roblox Game Development" width="49%"></a>
+<a href="https://github.com/BloodSkyVenerable/learning-hub/tree/main/tracks/unity/"><img src="https://raw.githubusercontent.com/BloodSkyVenerable/learning-hub/main/assets/track-unity.svg" alt="Unity Game Development" width="49%"></a>
 </p>
 
 ### projects
