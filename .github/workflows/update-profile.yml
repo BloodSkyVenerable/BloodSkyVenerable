@@ -27,7 +27,7 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./scripts/generate-contributions.ps1 -Login '${{ github.repository_owner }}' -OutFile assets/contributions.svg
+        run: ./scripts/generate-contributions.ps1 -Login '${{ github.repository_owner }}' -OutFile assets/contributions.svg -ReadmePath README.md
 
       - name: Sync Quest Log from learning-hub
         shell: pwsh

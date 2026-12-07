@@ -8,7 +8,8 @@ NOTE: keep this file ASCII-only (Windows PowerShell 5.1 reads BOM-less files as 
 param(
     [string]$Login = 'BloodSkyVenerable',
     [string]$OutFile = 'assets/contributions.svg',
-    [string]$DataFile = ''
+    [string]$DataFile = '',
+    [string]$ReadmePath = ''
 )
 $ErrorActionPreference = 'Stop'
 
@@ -212,3 +213,30 @@ $dir = Split-Path $outFull -Parent
 if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
 [IO.File]::WriteAllText($outFull, $sb.ToString(), (New-Object Text.UTF8Encoding $false))
 Write-Host "Wrote $OutFile (total $total, streak $current, best $best)."
+
+if ($ReadmePath) {
+    $readmeFull = if ([IO.Path]::IsPathRooted($ReadmePath)) { $ReadmePath } else { Join-Path $PWD.Path $ReadmePath }
+    if (-not (Test-Path $readmeFull)) { throw "README not found: $readmeFull" }
+    $readmeText = [IO.File]::ReadAllText($readmeFull, (New-Object Text.UTF8Encoding $false))
+    $dPattern = '<!-- ACTIVITY:DAYS:START -->.*?<!-- ACTIVITY:DAYS:END -->'
+    $reOpts = [Text.RegularExpressions.RegexOptions]::Singleline
+    if (-not [regex]::IsMatch($readmeText, $dPattern, $reOpts)) { throw "Missing ACTIVITY:DAYS markers in $ReadmePath" }
+
+    $sortedDays = @($pings | Sort-Object date -Descending)
+    if ($sortedDays.Count -eq 0) {
+        $daysHtml = '<sub>no contributions yet</sub>'
+    } else {
+        $allLinks = @($sortedDays | ForEach-Object {
+            "<a href=`"https://github.com/$Login`?tab=overview&amp;from=$($_.date)&amp;to=$($_.date)`">$($_.date) ($($_.cnt))</a>"
+        })
+        $topLinks = @($allLinks | Select-Object -First 5)
+        $daysHtml = "<sub>jump to day: $($topLinks -join ' &#183; ')</sub>"
+        if ($allLinks.Count -gt 5) {
+            $daysHtml += "`n<details><summary>all active days ($($allLinks.Count))</summary><p>$($allLinks -join ' &#183; ')</p></details>"
+        }
+    }
+    $daysBlock = "<!-- ACTIVITY:DAYS:START -->`n$daysHtml`n<!-- ACTIVITY:DAYS:END -->"
+    $readmeText = [regex]::Replace($readmeText, $dPattern, { param($m) $daysBlock }, $reOpts)
+    [IO.File]::WriteAllText($readmeFull, $readmeText, (New-Object Text.UTF8Encoding $false))
+    Write-Host "Updated clickable day links in $ReadmePath ($($sortedDays.Count) active days)."
+}
