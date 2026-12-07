@@ -16,7 +16,7 @@ cs / python backend / unity. tracking courses and projects in [learning-hub](htt
 <a href="https://github.com/BloodSkyVenerable/learning-hub/tree/main/tracks/cs/courses/dsa-datacamp/"><img src="https://raw.githubusercontent.com/BloodSkyVenerable/learning-hub/main/assets/course-cs-dsa-datacamp.svg" alt="Data Structures and Algorithms in Python (DataCamp)" width="100%"></a>
 
 
-### cross-track
+### cross-guild missions
 
 <a href="https://github.com/BloodSkyVenerable/learning-hub/tree/main/tracks/backend/courses/100-days-of-code/"><img src="https://raw.githubusercontent.com/BloodSkyVenerable/learning-hub/main/assets/course-backend-100-days-of-code.svg" alt="100 Days of Code: Python Pro Bootcamp (Angela Yu, Udemy)" width="100%"></a>
 
