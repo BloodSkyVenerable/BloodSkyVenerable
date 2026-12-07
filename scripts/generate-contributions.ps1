@@ -116,9 +116,12 @@ for ($i = $days.Count - 1; $i -ge 0; $i--) {
     else { break }
 }
 
+$XP_PER_CONTRIBUTION = 10
+$xp = $total * $XP_PER_CONTRIBUTION
+
 # ---------- drawing ----------
 $mono = "ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace"
-$W = 900; $H = 214; $gx = 56; $gy = 68; $step = 15
+$W = 900; $H = 224; $gx = 56; $gy = 78; $step = 15
 $gw = $weeks.Count * $step - 3
 $gh = 7 * $step - 3
 $ramp = @('#1e3a28', '#2d613e', '#459457', '#73d977')
@@ -131,7 +134,7 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.Append((Draw-PixelFrame $W $H))
 
 [void]$sb.Append((Draw-PixelText 'ACTIVITY' 24 18 3 '#e2dfd4' '#0a0d0c'))
-[void]$sb.Append("<text x=`"876`" y=`"34`" text-anchor=`"end`" font-size=`"11.5`"><tspan fill=`"#e2dfd4`" font-weight=`"700`">$total</tspan><tspan fill=`"#7f8c84`"> commits</tspan><tspan fill=`"#52625d`">  /  </tspan><tspan fill=`"#7f8c84`">streak </tspan><tspan fill=`"#6abf69`" font-weight=`"700`">${current}d</tspan><tspan fill=`"#52625d`">  /  </tspan><tspan fill=`"#7f8c84`">best </tspan><tspan fill=`"#d9a659`" font-weight=`"700`">${best}d</tspan></text>")
+[void]$sb.Append("<text x=`"876`" y=`"34`" text-anchor=`"end`" font-size=`"11.5`"><tspan fill=`"#e2dfd4`" font-weight=`"700`">$total</tspan><tspan fill=`"#7f8c84`"> commits</tspan><tspan fill=`"#52625d`">  /  </tspan><tspan fill=`"#d9a659`" font-weight=`"700`">$xp xp</tspan><tspan fill=`"#52625d`">  /  </tspan><tspan fill=`"#7f8c84`">streak </tspan><tspan fill=`"#6abf69`" font-weight=`"700`">${current}d</tspan><tspan fill=`"#52625d`">  /  </tspan><tspan fill=`"#7f8c84`">best </tspan><tspan fill=`"#d9a659`" font-weight=`"700`">${best}d</tspan></text>")
 
 # month labels
 $prevMonth = -1
@@ -140,7 +143,7 @@ for ($i = 0; $i -lt $weeks.Count; $i++) {
     if (-not $first) { continue }
     $dt = [datetime]::Parse((Get-DateStr $first.date), [Globalization.CultureInfo]::InvariantCulture)
     if ($dt.Month -ne $prevMonth -and ($i -lt $weeks.Count - 2)) {
-        [void]$sb.Append("<text x=`"$($gx + $i * $step)`" y=`"$($gy - 8)`" font-size=`"10`" fill=`"#7f8c84`">$($dt.ToString('MMM', [Globalization.CultureInfo]::InvariantCulture).ToLower())</text>")
+        [void]$sb.Append("<text x=`"$($gx + $i * $step)`" y=`"$($gy - 18)`" font-size=`"10`" fill=`"#7f8c84`">$($dt.ToString('MMM', [Globalization.CultureInfo]::InvariantCulture).ToLower())</text>")
         $prevMonth = $dt.Month
     }
 }
@@ -165,7 +168,7 @@ for ($i = 0; $i -lt $weeks.Count; $i++) {
             $glintBegin = ([Math]::Round((($i + [int]$d.weekday) % 6) * 0.4, 2)).ToString('0.##', $inv)
             [void]$sb.Append("<rect x=`"$x`" y=`"$y`" width=`"12`" height=`"12`" fill=`"$col`"><animate attributeName=`"fill`" values=`"$col;#b9f6b4;$col;$col`" keyTimes=`"0;0.04;0.24;1`" dur=`"6s`" begin=`"${hit}s`" repeatCount=`"indefinite`"/><title>$($dStr): $cnt commits</title></rect>")
             [void]$sb.Append("<rect x=`"$($x + 2)`" y=`"$($y + 2)`" width=`"2`" height=`"2`" fill=`"#d9f9d7`"><animate attributeName=`"opacity`" values=`"0.25;0.9;0.25`" dur=`"2.6s`" begin=`"${glintBegin}s`" repeatCount=`"indefinite`"/></rect>")
-            $pings += [pscustomobject]@{ x = $x; y = $y; hit = $hit }
+            $pings += [pscustomobject]@{ x = $x; y = $y; hit = $hit; date = $dStr; cnt = $cnt; row = [int]$d.weekday }
         } else {
             [void]$sb.Append("<rect x=`"$x`" y=`"$y`" width=`"12`" height=`"12`" fill=`"#1c2321`"/>")
         }
@@ -183,6 +186,16 @@ if ($pings.Count -gt 0) {
         [void]$sb.Append("<rect x=`"$px`" y=`"$py`" width=`"12`" height=`"12`" fill=`"none`" stroke=`"#8ce88a`" stroke-width=`"1`" opacity=`"0`"><animate attributeName=`"x`" values=`"$px;$($px - 6);$($px - 6)`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"y`" values=`"$py;$($py - 6);$($py - 6)`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"width`" values=`"12;24;24`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"height`" values=`"12;24;24`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"opacity`" values=`"0.9;0;0`" keyTimes=`"0;0.22;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/></rect>")
     }
     [void]$sb.Append("</g>")
+
+    # radar-synced hovering +XP labels for the latest 6 active days
+    $latestPings = @($pings | Sort-Object date -Descending | Select-Object -First 6)
+    foreach ($p in $latestPings) {
+        $tx = [Math]::Max(44, [Math]::Min(856, $p.x + 6))
+        $yStart = $p.y - 2
+        $yEnd = if ($p.row -eq 0) { $p.y - 13 } else { $p.y - 16 }
+        $ph = $p.hit
+        [void]$sb.Append("<text x=`"$tx`" y=`"$yStart`" text-anchor=`"middle`" font-size=`"9.5`" font-weight=`"700`" fill=`"#d9a659`" stroke=`"#0a0d0c`" stroke-width=`"2.5`" paint-order=`"stroke`" opacity=`"0`">+$($p.cnt * $XP_PER_CONTRIBUTION) xp<animate attributeName=`"y`" values=`"$yStart;$yEnd;$yEnd`" keyTimes=`"0;0.34;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/><animate attributeName=`"opacity`" values=`"0;1;1;0;0`" keyTimes=`"0;0.04;0.24;0.34;1`" dur=`"6s`" begin=`"${ph}s`" repeatCount=`"indefinite`"/></text>")
+    }
 }
 
 # legend + footer
