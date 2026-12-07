@@ -7,7 +7,7 @@ cs / python backend / unity. tracking courses and projects in [learning-hub](htt
 <p align="center"><a href="https://github.com/BloodSkyVenerable?tab=overview"><img src="assets/contributions.svg" alt="Activity" width="100%"></a></p>
 
 <!-- ACTIVITY:DAYS:START -->
-<sub>jump to day: <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-07&amp;to=2026-12-07">2026-12-07 (5)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-06&amp;to=2026-12-06">2026-12-06 (12)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-07-23&amp;to=2026-07-23">2026-07-23 (1)</a></sub>
+<sub>jump to day: <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-07&amp;to=2026-12-07">2026-12-07 (10)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-06&amp;to=2026-12-06">2026-12-06 (12)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-07-23&amp;to=2026-07-23">2026-07-23 (1)</a></sub>
 <!-- ACTIVITY:DAYS:END -->
 
 <!-- HUB:BODY:START -->
