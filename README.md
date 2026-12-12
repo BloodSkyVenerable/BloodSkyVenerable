@@ -7,7 +7,8 @@ cs / python backend / unity. tracking courses and projects in [learning-hub](htt
 <p align="center"><a href="https://github.com/BloodSkyVenerable?tab=overview"><img src="assets/contributions.svg" alt="Activity" width="100%"></a></p>
 
 <!-- ACTIVITY:DAYS:START -->
-<sub>jump to day: <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-07&amp;to=2026-12-07">2026-12-07 (10)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-06&amp;to=2026-12-06">2026-12-06 (12)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-07-23&amp;to=2026-07-23">2026-07-23 (1)</a></sub>
+<sub>jump to day: <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-12&amp;to=2026-12-12">2026-12-12 (1)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-11&amp;to=2026-12-11">2026-12-11 (4)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-10&amp;to=2026-12-10">2026-12-10 (2)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-07&amp;to=2026-12-07">2026-12-07 (10)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-06&amp;to=2026-12-06">2026-12-06 (12)</a></sub>
+<details><summary>all active days (6)</summary><p><a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-12&amp;to=2026-12-12">2026-12-12 (1)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-11&amp;to=2026-12-11">2026-12-11 (4)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-10&amp;to=2026-12-10">2026-12-10 (2)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-07&amp;to=2026-12-07">2026-12-07 (10)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-12-06&amp;to=2026-12-06">2026-12-06 (12)</a> &#183; <a href="https://github.com/BloodSkyVenerable?tab=overview&amp;from=2026-07-23&amp;to=2026-07-23">2026-07-23 (1)</a></p></details>
 <!-- ACTIVITY:DAYS:END -->
 
 <!-- HUB:BODY:START -->
@@ -34,5 +35,5 @@ cs / python backend / unity. tracking courses and projects in [learning-hub](htt
 _none yet_
 
 ---
-<sub>[guide](https://github.com/BloodSkyVenerable/learning-hub/blob/main/docs/GUIDE.md) · updated 2026-12-10</sub>
+<sub>[guide](https://github.com/BloodSkyVenerable/learning-hub/blob/main/docs/GUIDE.md) · updated 2026-12-11</sub>
 <!-- HUB:BODY:END -->
