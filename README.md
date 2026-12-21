@@ -35,5 +35,5 @@ cs / python backend / unity. tracking courses and projects in [learning-hub](htt
 _none yet_
 
 ---
-<sub>[guide](https://github.com/BloodSkyVenerable/learning-hub/blob/main/docs/GUIDE.md) · updated 2026-12-20</sub>
+<sub>[guide](https://github.com/BloodSkyVenerable/learning-hub/blob/main/docs/GUIDE.md) · updated 2026-12-21</sub>
 <!-- HUB:BODY:END -->
